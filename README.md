@@ -19,6 +19,8 @@ the same private web API the shop.com website uses. See
 
 ### HACS (recommended)
 
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=andrewstech&repository=Home-Assistant-Shop-integration)
+
 1. HACS → ⋮ → **Custom repositories** → add `https://github.com/andrewstech/Home-Assistant-Shop-integration`,
    type **Integration**.
 2. Search HACS for **Shop**, download it, and restart Home Assistant.
