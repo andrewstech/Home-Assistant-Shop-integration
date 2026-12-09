@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Shop",
+        "description": "Sign in at https://shop.com/orders in your browser, open developer tools (F12) → Network, reload, click the `orders` request and copy the whole value of the `cookie` request header. Paste it below.",
+        "data": {
+          "cookie": "Cookie header",
+          "user_agent": "Browser user agent (optional)"
+        },
+        "data_description": {
+          "cookie": "Everything after `cookie:` in the request headers of a shop.com request.",
+          "user_agent": "Only needed if Shop rejects the cookie: paste the `user-agent` header from the same request."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Shop session expired",
+        "description": "Sign in again at https://shop.com/orders and paste a fresh `cookie` header from developer tools.",
+        "data": {
+          "cookie": "Cookie header"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Shop did not accept this cookie. Make sure you are signed in on shop.com and copied the whole header.",
+      "cannot_connect": "Could not reach shop.com.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This Shop account is already set up.",
+      "reauth_successful": "Shop session updated.",
+      "wrong_account": "That cookie belongs to a different Shop account."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shop options",
+        "description": "How often Home Assistant checks Shop for parcel updates. Use the Refresh button, the `shop_app.refresh` action or the refresh icon on the Shop parcels card to check right away.",
+        "data": {
+          "scan_interval": "Check every"
+        },
+        "data_description": {
+          "scan_interval": "Minutes between automatic checks (10–1440). Checking very often may get your Shop session flagged; 15–60 is a sensible range."
+        }
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Refresh",
+      "description": "Fetch the latest parcels and tracking from Shop now.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Shop account",
+          "description": "Only refresh this account. Leave empty to refresh all Shop accounts."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": { "name": "Refresh" }
+    },
+    "sensor": {
+      "active": { "name": "Active parcels" },
+      "out_for_delivery": { "name": "Out for delivery" },
+      "delivered_today": { "name": "Delivered today" },
+      "problems": { "name": "Delivery problems" },
+      "recent": { "name": "Recent parcels" },
+      "last_delivered": { "name": "Last delivered" }
+    }
+  }
+}
