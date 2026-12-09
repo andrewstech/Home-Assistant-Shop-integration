@@ -3,7 +3,7 @@
 # Shop for Home Assistant
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-[![Validate](https://github.com/GITHUB_USER/shop/actions/workflows/validate.yml/badge.svg)](https://github.com/GITHUB_USER/shop/actions/workflows/validate.yml)
+[![Validate](https://github.com/andrewstech/Home-Assistant-Shop-integration/actions/workflows/validate.yml/badge.svg)](https://github.com/andrewstech/Home-Assistant-Shop-integration/actions/workflows/validate.yml)
 
 Unofficial custom integration that brings your parcels and orders from
 [Shop](https://shop.com) (Shopify's consumer shopping app) into Home Assistant:
@@ -19,7 +19,7 @@ the same private web API the shop.com website uses. See
 
 ### HACS (recommended)
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/GITHUB_USER/shop`,
+1. HACS → ⋮ → **Custom repositories** → add `https://github.com/andrewstech/Home-Assistant-Shop-integration`,
    type **Integration**.
 2. Search HACS for **Shop**, download it, and restart Home Assistant.
 3. **Settings → Devices & services → Add integration → Shop**.

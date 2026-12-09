@@ -6,7 +6,7 @@
    this repo already has them).
 2. Push:
    ```powershell
-   git remote add origin https://github.com/GITHUB_USER/shop.git
+   git remote add origin https://github.com/andrewstech/Home-Assistant-Shop-integration.git
    git push -u origin main
    ```
 3. On the repo page → ⚙ next to **About**: add a description (e.g. *"Track your Shop
@@ -43,6 +43,6 @@ versions that read brand images from the integration folder.
 ## 4. HACS default list (optional)
 
 Once the release, brands entry and passing workflow are in place, open a pull request
-to [hacs/default](https://github.com/hacs/default) adding `GITHUB_USER/shop` to the
+to [hacs/default](https://github.com/hacs/default) adding `andrewstech/Home-Assistant-Shop-integration` to the
 `integration` file, following the checklist in that repo's PR template.
 Until then, people can still add it as a custom repository (step 1).

@@ -4,10 +4,10 @@
   "codeowners": ["@GITHUB_USER"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
-  "documentation": "https://github.com/GITHUB_USER/shop",
+  "documentation": "https://github.com/andrewstech/Home-Assistant-Shop-integration",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/GITHUB_USER/shop/issues",
+  "issue_tracker": "https://github.com/andrewstech/Home-Assistant-Shop-integration/issues",
   "requirements": [],
   "version": "0.3.0"
 }
