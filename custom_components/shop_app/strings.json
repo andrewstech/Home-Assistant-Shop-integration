@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect Shop",
-        "description": "Sign in at https://shop.com/orders in your browser, open developer tools (F12) → Network, reload, click the `orders` request and copy the whole value of the `cookie` request header. Paste it below.",
+        "description": "Sign in at {orders_url} in your browser, open developer tools (F12) → Network, reload, click the `orders` request and copy the whole value of the `cookie` request header. Paste it below.",
         "data": {
           "cookie": "Cookie header",
           "user_agent": "Browser user agent (optional)"
@@ -15,7 +15,7 @@
       },
       "reauth_confirm": {
         "title": "Shop session expired",
-        "description": "Sign in again at https://shop.com/orders and paste a fresh `cookie` header from developer tools.",
+        "description": "Sign in again at {orders_url} and paste a fresh `cookie` header from developer tools.",
         "data": {
           "cookie": "Cookie header"
         }
