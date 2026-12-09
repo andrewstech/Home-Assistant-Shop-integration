@@ -27,6 +27,7 @@ from homeassistant.helpers.selector import (
 
 from .api import ShopApiError, ShopAuthError, ShopClient
 from .const import (
+    BASE_URL,
     CONF_COOKIE,
     CONF_SCAN_INTERVAL,
     CONF_USER_AGENT,
@@ -39,6 +40,8 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 _COOKIE_SELECTOR = TextSelector(TextSelectorConfig(multiline=True))
+# Hassfest forbids URLs inside strings.json; they're filled in here instead.
+_PLACEHOLDERS = {"orders_url": f"{BASE_URL}/orders"}
 
 
 async def _validate(
@@ -107,6 +110,7 @@ class ShopConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+            description_placeholders=_PLACEHOLDERS,
         )
 
     async def async_step_reauth(
@@ -133,6 +137,7 @@ class ShopConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_COOKIE): _COOKIE_SELECTOR}),
             errors=errors,
+            description_placeholders=_PLACEHOLDERS,
         )
 
     @staticmethod

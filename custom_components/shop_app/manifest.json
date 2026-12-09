@@ -6,6 +6,7 @@
   "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/andrewstech/Home-Assistant-Shop-integration",
   "integration_type": "service",
+  "categories": ["productivity_information"],
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/andrewstech/Home-Assistant-Shop-integration/issues",
   "requirements": [],
