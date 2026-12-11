@@ -60,11 +60,22 @@ The cookie is a login to your Shop account. Treat it like a password.
 | Delivery problems | active parcels with a carrier exception | `parcels` |
 | Last delivered | timestamp of the most recent delivery | that parcel's details |
 | Recent parcels | parcels on the first pages of your Shop history | `parcels` |
+| Incoming parcels | not yet delivered, in the [parcel contract](https://ha-parcel-integrations.github.io/contract/) shape | `parcels` |
+| Delivered parcels | deliveries from the last 7 days, in that same shape | `parcels` |
+| Awaiting pickup | incoming parcels ready to collect | `parcels` |
+| En route to pickup point | incoming parcels headed to a pickup point | `parcels` |
 | Refresh (button) | fetch from Shop now | |
 | `geo_location.*` | one map pin per parcel with a known position | carrier, status, eta, tracking_code |
 
 Tracking numbers and history (last 15 events) are fetched for up to 10 active
 parcels. Parcel lists are kept out of the recorder so they don't bloat history.
+
+The four contract sensors are for [Parcel Aggregator](https://github.com/ha-parcel-integrations/ha-parcel-aggregator).
+The Shop parcels card does not use them. It still reads Active parcels and
+Recent parcels, with the same attributes as before. Delivered parcels keeps
+the last 7 days. Tracking numbers for those courier deliveries are fetched in
+addition to the 10 active parcels, and that fetch does not change the card's
+attributes.
 
 ### Map pins
 

@@ -68,7 +68,11 @@
       "delivered_today": { "name": "Delivered today" },
       "problems": { "name": "Delivery problems" },
       "recent": { "name": "Recent parcels" },
-      "last_delivered": { "name": "Last delivered" }
+      "last_delivered": { "name": "Last delivered" },
+      "incoming_parcels": { "name": "Incoming parcels" },
+      "delivered_parcels": { "name": "Delivered parcels" },
+      "awaiting_pickup": { "name": "Awaiting pickup" },
+      "en_route_to_pickup_point": { "name": "En route to pickup point" }
     }
   }
 }
