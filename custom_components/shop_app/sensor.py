@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import Parcel, ShopData
 from .const import BASE_URL, DOMAIN, STEP_OUT_FOR_DELIVERY
+from .contract import contract_buckets
 from .coordinator import ShopConfigEntry, ShopCoordinator
 
 
@@ -49,6 +50,10 @@ def _with_problems(data: ShopData) -> list[Parcel]:
 
 def _parcels_attr(parcels: list[Parcel]) -> dict[str, Any]:
     return {"parcels": [p.as_dict() for p in parcels]}
+
+
+def _contract_parcels(data: ShopData, key: str) -> list[dict[str, Any]]:
+    return contract_buckets(data.active, data.recent)[key]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -100,6 +105,36 @@ SENSORS: tuple[ShopSensorDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda d: (p := _last_delivered(d)) and p.delivered_at_dt,
         attrs_fn=lambda d: (p := _last_delivered(d)) and p.as_dict() or {},
+    ),
+    # Parcel Aggregator discovers these by unique_id suffix. They sit beside
+    # the card sensors above; those keys and their as_dict() payload stay.
+    ShopSensorDescription(
+        key="incoming_parcels",
+        translation_key="incoming_parcels",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: len(_contract_parcels(d, "incoming_parcels")),
+        attrs_fn=lambda d: {"parcels": _contract_parcels(d, "incoming_parcels")},
+    ),
+    ShopSensorDescription(
+        key="delivered_parcels",
+        translation_key="delivered_parcels",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: len(_contract_parcels(d, "delivered_parcels")),
+        attrs_fn=lambda d: {"parcels": _contract_parcels(d, "delivered_parcels")},
+    ),
+    ShopSensorDescription(
+        key="awaiting_pickup",
+        translation_key="awaiting_pickup",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: len(_contract_parcels(d, "awaiting_pickup")),
+        attrs_fn=lambda d: {"parcels": _contract_parcels(d, "awaiting_pickup")},
+    ),
+    ShopSensorDescription(
+        key="en_route_to_pickup_point",
+        translation_key="en_route_to_pickup_point",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: len(_contract_parcels(d, "en_route_to_pickup_point")),
+        attrs_fn=lambda d: {"parcels": _contract_parcels(d, "en_route_to_pickup_point")},
     ),
 )
 

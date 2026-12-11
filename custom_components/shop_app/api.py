@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from http.cookies import SimpleCookie
 from typing import Any
 from urllib.parse import quote
@@ -27,6 +27,7 @@ from .const import (
     RECENT_PAGES,
     USER_URL,
 )
+from .contract import extract_eta_window, tracking_fetch_candidates
 
 _LOGGER = logging.getLogger(__name__)
 _BASE = URL(BASE_URL + "/")
@@ -172,6 +173,13 @@ class Parcel:
     latitude: float | None = None
     longitude: float | None = None
     location_name: str | None = None
+    # Contract-only. Kept off as_dict() so the parcels card payload stays put.
+    item_titles: list[str] = field(default_factory=list)
+    pickup_point: str | None = None
+    eta_from: str | None = None
+    eta_to: str | None = None
+    contract_tracking_code: str | None = None
+    delivery_flags: list[str] = field(default_factory=list)
 
     @property
     def url(self) -> str:
@@ -300,12 +308,149 @@ def _apply_location(parcel: Parcel, *sources: Any) -> None:
             return
 
 
+_TITLE_KEYS = ("title", "name", "productTitle", "displayName")
+
+
+def _string_field(obj: dict[str, Any], keys: tuple[str, ...]) -> str | None:
+    for key in keys:
+        value = obj.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _item_titles(node: Any) -> list[str]:
+    """Item titles when the payload has them. The list route usually does not."""
+    if not isinstance(node, dict):
+        return []
+    items = _get(node, "lineItems", "nodes")
+    if items is None and isinstance(node.get("lineItems"), list):
+        items = node["lineItems"]
+    if not isinstance(items, list):
+        return []
+    titles: list[str] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        title = _string_field(item, _TITLE_KEYS)
+        if title is None and isinstance(item.get("product"), dict):
+            title = _string_field(item["product"], _TITLE_KEYS)
+        if title:
+            titles.append(title)
+    return titles
+
+
+def _titles_from_detail(detail: dict[str, Any]) -> list[str]:
+    titles = _item_titles(detail)
+    if titles:
+        return titles
+    order = detail.get("order")
+    if isinstance(order, dict):
+        return _item_titles(order)
+    return []
+
+
+def _pickup_point_name(node: Any) -> str | None:
+    if not isinstance(node, dict):
+        return None
+    for key in ("pickupLocation", "mapPickupLocation"):
+        loc = node.get(key)
+        if not isinstance(loc, dict):
+            continue
+        for field in ("name", "description", "formattedAddress"):
+            value = loc.get(field)
+            if isinstance(value, str) and value.strip():
+                return " ".join(value.split())
+    return None
+
+
+def _flag_names(node: Any) -> list[str]:
+    if not isinstance(node, dict):
+        return []
+    names: list[str] = []
+    for flag in node.get("deliveryFlags") or []:
+        if isinstance(flag, dict):
+            flag = flag.get("kind") or flag.get("name") or flag.get("type")
+        if isinstance(flag, str) and flag.strip():
+            names.append(flag.strip())
+    return names
+
+
+def absorb_contract_detail(parcel: Parcel, detail: dict[str, Any]) -> None:
+    """Copy contract fields off a delivery detail without touching card fields.
+
+    Tracking number, events, and map position for the parcels card are applied
+    by the active-parcel loop. This only fills fields ``as_dict`` does not emit.
+    """
+    tracker = detail.get("tracker") if isinstance(detail.get("tracker"), dict) else {}
+    code = tracker.get("trackingCode") if isinstance(tracker, dict) else None
+    if isinstance(code, str) and code.strip():
+        parcel.contract_tracking_code = code.strip()
+    start, end = extract_eta_window(detail)
+    if start or end:
+        parcel.eta_from, parcel.eta_to = start, end
+    titles = _titles_from_detail(detail)
+    if titles:
+        parcel.item_titles = titles
+    name = _pickup_point_name(detail)
+    if name:
+        parcel.pickup_point = name
+    flags = _flag_names(detail)
+    if flags:
+        parcel.delivery_flags = flags
+
+
+def _share_contract_fields(*groups: list[Parcel]) -> None:
+    """Give every copy of a delivery the contract fields found on any copy."""
+    by_id: dict[str, list[Parcel]] = {}
+    for group in groups:
+        for parcel in group:
+            by_id.setdefault(parcel.id, []).append(parcel)
+    for siblings in by_id.values():
+        tracking = next(
+            (
+                p.contract_tracking_code
+                for p in siblings
+                if isinstance(p.contract_tracking_code, str) and p.contract_tracking_code.strip()
+            ),
+            None,
+        )
+        if tracking is None:
+            tracking = next(
+                (
+                    p.tracking_code.strip()
+                    for p in siblings
+                    if isinstance(p.tracking_code, str) and p.tracking_code.strip()
+                ),
+                None,
+            )
+        eta = next(
+            ((p.eta_from, p.eta_to) for p in siblings if p.eta_from or p.eta_to),
+            (None, None),
+        )
+        titles = next((p.item_titles for p in siblings if p.item_titles), None)
+        pickup = next((p.pickup_point for p in siblings if p.pickup_point), None)
+        flags = next((p.delivery_flags for p in siblings if p.delivery_flags), None)
+        for parcel in siblings:
+            if tracking and not parcel.contract_tracking_code:
+                parcel.contract_tracking_code = tracking
+            if eta[0] and not parcel.eta_from:
+                parcel.eta_from, parcel.eta_to = eta
+            if titles and not parcel.item_titles:
+                parcel.item_titles = list(titles)
+            if pickup and not parcel.pickup_point:
+                parcel.pickup_point = pickup
+            if flags and not parcel.delivery_flags:
+                parcel.delivery_flags = list(flags)
+
+
 def _parcel_from_delivery(
     node: dict[str, Any],
     *,
     seller: str | None = None,
     order_id: str | None = None,
     image: str | None = None,
+    item_titles: list[str] | None = None,
 ) -> Parcel:
     exceptions = [
         str(e.get("message") or e.get("kind") or e)
@@ -313,6 +458,7 @@ def _parcel_from_delivery(
         else str(e)
         for e in (node.get("exceptions") or [])
     ]
+    eta_from, eta_to = extract_eta_window(node)
     parcel = Parcel(
         id=str(node.get("id")),
         kind="delivery",
@@ -331,6 +477,11 @@ def _parcel_from_delivery(
         order_id=order_id or _get(node, "order", "id"),
         carrier_logo=_get(node, "tracker", "carrierInfo", "imageUrl"),
         image=image,
+        item_titles=_item_titles(node) or list(item_titles or []),
+        pickup_point=_pickup_point_name(node),
+        eta_from=eta_from,
+        eta_to=eta_to,
+        delivery_flags=_flag_names(node),
     )
     _apply_location(
         parcel,
@@ -361,11 +512,16 @@ def parcels_from_nodes(nodes: list[dict[str, Any]]) -> list[Parcel]:
             shop_name = _get(node, "shop", "name")
             order_id = str(node.get("id"))
             image = _order_image(node)
+            titles = _item_titles(node)
             deliveries = _get(node, "deliveries", "nodes") or []
             for delivery in deliveries:
                 parcels.append(
                     _parcel_from_delivery(
-                        delivery, seller=shop_name, order_id=order_id, image=image
+                        delivery,
+                        seller=shop_name,
+                        order_id=order_id,
+                        image=image,
+                        item_titles=titles,
                     )
                 )
             if not deliveries:
@@ -386,6 +542,7 @@ def parcels_from_nodes(nodes: list[dict[str, Any]]) -> list[Parcel]:
                         delivered_at=node.get("markedAsDeliveredAt"),
                         order_id=order_id,
                         image=image,
+                        item_titles=titles,
                     )
                 )
     return parcels
@@ -549,6 +706,24 @@ class ShopClient:
                     detail.get("mapPickupLocation"),
                     detail.get("pickupLocation"),
                 )
+            absorb_contract_detail(parcel, detail)
+
+        # Delivered history is not in the active detail cap. Fetch tracking for
+        # courier deliveries inside the contract retention window only, and do
+        # not write card fields (tracking_code, events, coordinates) on them.
+        _share_contract_fields(active, recent)
+        now = datetime.now(timezone.utc)
+        for parcel in tracking_fetch_candidates(active, recent, now=now):
+            try:
+                detail = await self.async_delivery_detail(parcel.id)
+            except ShopAuthError:
+                raise
+            except ShopError as err:
+                _LOGGER.debug("Detail for %s failed: %s", parcel.id, err)
+                continue
+            if detail:
+                absorb_contract_detail(parcel, detail)
+        _share_contract_fields(active, recent)
 
         return ShopData(active=active, recent=recent)
 
